@@ -1,0 +1,331 @@
+{
+  "_instructions": "Copy each JSON body into Swagger UI. IDs are simple: 000, 001, 002... Demo seed runs on startup — see README Demo Seed Data. Fred Gisa: customer 002, meter 002, bill 001. Authorize with JWT after login.",
+  "_demo_seed_fred": {
+    "login": "fred.gisa@wasac.rw / Customer@123",
+    "customerId": "002",
+    "meterId": "002",
+    "readingId": "001",
+    "billId": "001",
+    "billEmail": "sitamusahauruth@gmail.com",
+    "operator": "operator@wasac.rw / Operator@123",
+    "finance": "finance@wasac.rw / Finance@123",
+    "admin": "sitamusahauruth@gmail.com / Admin@12345"
+  },
+  "_id_format": "All IDs use 3-digit format: 000, 001, 002 (separate sequence per table)",
+
+  "_testing_order": [
+    "1. POST /api/v1/auth/login  →  copy token → Authorize in Swagger",
+    "2. POST /api/v1/users  (create operator/finance users)",
+    "3. POST /api/v1/customers",
+    "4. POST /api/v1/meters",
+    "5. POST /api/v1/readings",
+    "6. POST /api/v1/tariffs  (or use seeded tariffs)",
+    "7. POST /api/v1/bills/generate",
+    "8. PATCH /api/v1/bills/{id}/approve",
+    "9. POST /api/v1/payments",
+    "10. GET  /api/v1/notifications"
+  ],
+
+  "POST /api/v1/auth/register (customer self-registration only)": {
+    "fullName": "Jean Baptiste Uwimana",
+    "email": "jean.uwimana@example.com",
+    "countryCode": "+250",
+    "phoneNumber": "788123456",
+    "password": "SecurePass@123",
+    "role": "ROLE_CUSTOMER"
+  },
+
+  "POST /api/v1/auth/login (admin)": {
+    "email": "sitamusahauruth@gmail.com",
+    "password": "Admin@12345"
+  },
+
+  "POST /api/v1/auth/login (operator)": {
+    "email": "operator@wasac.rw",
+    "password": "Operator@123"
+  },
+
+  "POST /api/v1/auth/login (finance)": {
+    "email": "finance@wasac.rw",
+    "password": "Finance@123"
+  },
+
+  "POST /api/v1/auth/login (customer)": {
+    "email": "customer@example.com",
+    "password": "Customer@123"
+  },
+
+  "POST /api/v1/users (admin creates staff — password required, emailed to user)": {
+    "fullName": "John Operator",
+    "email": "john@wasac.rw",
+    "countryCode": "+250",
+    "phoneNumber": "788654321",
+    "password": "Operator@123",
+    "status": "ACTIVE",
+    "role": "ROLE_OPERATOR"
+  },
+
+  "POST /api/v1/users (finance user example)": {
+    "fullName": "Marie Claire Mukamana",
+    "email": "marie.mukamana@wasac.rw",
+    "countryCode": "+250",
+    "phoneNumber": "788654322",
+    "password": "Finance@123",
+    "status": "ACTIVE",
+    "role": "ROLE_FINANCE"
+  },
+
+  "POST /api/v1/users (rejected — cannot create admin)": {
+    "fullName": "Another Admin",
+    "email": "admin2@wasac.rw",
+    "countryCode": "+250",
+    "phoneNumber": "788654323",
+    "password": "Admin@12345",
+    "status": "ACTIVE",
+    "role": "ROLE_ADMIN"
+  },
+
+  "PUT /api/v1/users/{id}": {
+    "fullName": "Marie Claire Mukamana Updated",
+    "email": "marie.mukamana@wasac.rw",
+    "phoneNumber": "+250788654322",
+    "password": "NewPass@123",
+    "status": "ACTIVE",
+    "role": "ROLE_FINANCE"
+  },
+
+  "GET /api/v1/users/search?q=marie": "No body — use query param q=marie",
+
+  "POST /api/v1/customers": {
+    "fullName": "Emmanuel Niyonzima",
+    "nationalId": "1199887766554433",
+    "email": "emmanuel.niyonzima@gmail.com",
+    "countryCode": "+250",
+    "phoneNumber": "722334455",
+    "address": "KG 15 Ave, Kigali, Gasabo District",
+    "status": "ACTIVE",
+    "linkedUserId": null
+  },
+
+  "PUT /api/v1/customers/{id}": {
+    "fullName": "Emmanuel Niyonzima",
+    "nationalId": "1199887766554433",
+    "email": "emmanuel.niyonzima@gmail.com",
+    "phoneNumber": "+250722334456",
+    "address": "KG 20 Ave, Kigali, Kicukiro District",
+    "status": "ACTIVE",
+    "linkedUserId": null
+  },
+
+  "GET /api/v1/customers/search?q=emmanuel": "No body — use query param q=emmanuel",
+
+  "POST /api/v1/meters (water postpaid)": {
+    "meterNumber": "WTR-KGL-2024-001",
+    "meterType": "WATER",
+    "installationDate": "2024-03-15",
+    "status": "ACTIVE",
+    "billingModel": "POSTPAID",
+    "customerId": "001"
+  },
+
+  "POST /api/v1/meters (electricity prepaid)": {
+    "meterNumber": "ELC-KGL-2024-001",
+    "meterType": "ELECTRICITY",
+    "installationDate": "2024-03-15",
+    "status": "ACTIVE",
+    "billingModel": "PREPAID",
+    "customerId": "001"
+  },
+
+  "POST /api/v1/prepaid/topup": {
+    "meterId": "002",
+    "amount": 50000.00
+  },
+
+  "PUT /api/v1/meters/{id}": {
+    "meterNumber": "WTR-KGL-2024-001",
+    "meterType": "WATER",
+    "installationDate": "2024-03-15",
+    "status": "ACTIVE",
+    "customerId": "001"
+  },
+
+  "GET /api/v1/meters/search?q=WTR": "No body — use query param q=WTR",
+
+  "POST /api/v1/readings (January)": {
+    "meterId": "001",
+    "previousReading": 1000.00,
+    "currentReading": 1250.50,
+    "readingDate": "2024-01-31"
+  },
+
+  "POST /api/v1/readings (February)": {
+    "meterId": "001",
+    "previousReading": 1250.50,
+    "currentReading": 1480.75,
+    "readingDate": "2024-02-29"
+  },
+
+  "POST /api/v1/readings (March)": {
+    "meterId": "001",
+    "previousReading": 1480.75,
+    "currentReading": 1720.00,
+    "readingDate": "2024-03-31"
+  },
+
+  "PUT /api/v1/readings/{id}": {
+    "meterId": "001",
+    "previousReading": 1000.00,
+    "currentReading": 1260.00,
+    "readingDate": "2024-01-31"
+  },
+
+  "POST /api/v1/tariffs (flat water)": {
+    "name": "Water Flat Rate 2025",
+    "meterType": "WATER",
+    "tariffType": "FLAT",
+    "unitPrice": 380.00,
+    "fixedCharge": 2500.00,
+    "vatPercentage": 18.00,
+    "latePenaltyPercentage": 5.00,
+    "effectiveFrom": "2025-01-01",
+    "effectiveTo": null,
+    "isActive": true
+  },
+
+  "POST /api/v1/tariffs (flat electricity)": {
+    "name": "Electricity Flat Rate 2025",
+    "meterType": "ELECTRICITY",
+    "tariffType": "FLAT",
+    "unitPrice": 135.00,
+    "fixedCharge": 1800.00,
+    "vatPercentage": 18.00,
+    "latePenaltyPercentage": 5.00,
+    "effectiveFrom": "2025-01-01",
+    "effectiveTo": null,
+    "isActive": true
+  },
+
+  "POST /api/v1/tariffs (tiered water)": {
+    "name": "Water Tiered Rate 2025",
+    "meterType": "WATER",
+    "tariffType": "TIERED",
+    "unitPrice": null,
+    "fixedCharge": 2000.00,
+    "vatPercentage": 18.00,
+    "latePenaltyPercentage": 5.00,
+    "effectiveFrom": "2025-06-01",
+    "effectiveTo": null,
+    "isActive": true
+  },
+
+  "PUT /api/v1/tariffs/{id} (creates new version — effectiveFrom must be a FUTURE date)": {
+    "name": "Water Flat Rate 2026 Updated",
+    "meterType": "WATER",
+    "tariffType": "FLAT",
+    "unitPrice": 400.00,
+    "fixedCharge": 2500.00,
+    "vatPercentage": 18.00,
+    "latePenaltyPercentage": 5.00,
+    "effectiveFrom": "2026-07-01",
+    "effectiveTo": null,
+    "isActive": true
+  },
+
+  "POST /api/v1/tariffs/{id}/tiers (tier 1)": {
+    "minUnits": 0,
+    "maxUnits": 10,
+    "pricePerUnit": 300.00
+  },
+
+  "POST /api/v1/tariffs/{id}/tiers (tier 2)": {
+    "minUnits": 10,
+    "maxUnits": 30,
+    "pricePerUnit": 450.00
+  },
+
+  "POST /api/v1/tariffs/{id}/tiers (tier 3)": {
+    "minUnits": 30,
+    "maxUnits": null,
+    "pricePerUnit": 600.00
+  },
+
+  "_postpaid_bill_math": "consumption=current-previous | base=consumption×unitPrice | VAT=(base+fixed)×VAT% | penalty=5% of (base+fixed+VAT) only if prior bill unpaid | total=base+fixed+VAT+penalty | due=today+30 days | status=PENDING",
+
+  "_postpaid_lifecycle": "PENDING (on generate) → APPROVED (finance PATCH approve) → PAID (balance=0, stored procedure) | APPROVED → OVERDUE (due date passed, admin or scheduled job)",
+
+  "_partial_payment_example": "Bill 37,170 APPROVED → pay 20,000 (still APPROVED, outstanding 17,170) → pay 17,170 (PAID, outstanding 0)",
+
+  "_notification_exam_format": "Dear <CustomerName>, Your <Month Year> utility bill of <Amount> FRW has been successfully processed. — inserted by DB trigger fn_bill_generated_notification on bill INSERT",
+
+  "_notification_test_alice": {
+    "step1_login": "finance@wasac.rw / Finance@123",
+    "step2_generate": "POST /bills/generate with meterReadingId 002 (Alice Jan 2024, no bill yet)",
+    "step3_login": "alice@fake.wasac / Customer@123",
+    "step4_verify": "GET /notifications → BILL_GENERATED with exam message format",
+    "step5_payment": "Finance approves bill → POST /payments full amount → PAYMENT_RECEIVED notification via mark_bill_paid SP"
+  },
+
+  "POST /api/v1/bills/generate": {
+    "meterReadingId": "002"
+  },
+
+  "POST /api/v1/bills/generate (Fred — already billed in demo seed)": {
+    "meterReadingId": "001"
+  },
+
+  "GET /api/v1/bills?status=PENDING&month=1&year=2024": "No body — use query params: status, month, year, page, size",
+
+  "PATCH /api/v1/bills/{id}/approve": "No body — PATCH only, use bill id in path e.g. 001",
+
+  "PATCH /api/v1/bills/{id}/mark-overdue": "No body — PATCH only, use bill id in path e.g. 001",
+
+  "POST /api/v1/bills/process-overdue": "No body — triggers stored procedure",
+
+  "POST /api/v1/payments (partial — bill must be APPROVED first)": {
+    "billId": "001",
+    "amountPaid": 20000.00,
+    "paymentMethod": "MOBILE_MONEY",
+    "paymentDate": "2024-04-15"
+  },
+
+  "POST /api/v1/payments (final — triggers mark_bill_paid when balance hits 0)": {
+    "billId": "001",
+    "amountPaid": 17170.00,
+    "paymentMethod": "BANK_TRANSFER",
+    "paymentDate": "2024-04-20"
+  },
+
+  "POST /api/v1/payments (cash)": {
+    "billId": "001",
+    "amountPaid": 5000.00,
+    "paymentMethod": "CASH",
+    "paymentDate": "2024-05-01"
+  },
+
+  "POST /api/v1/payments (card)": {
+    "billId": "001",
+    "amountPaid": 10000.00,
+    "paymentMethod": "CARD",
+    "paymentDate": "2024-05-10"
+  },
+
+  "GET /api/v1/notifications": "No body — requires ROLE_CUSTOMER with linked customer profile",
+
+  "PATCH /api/v1/notifications/{id}/read": "No body — PATCH only",
+
+  "GET /api/v1/notifications/unread-count": "No body",
+
+  "GET /api/v1/payments/my-history": "No body — ROLE_CUSTOMER only",
+
+  "GET /api/v1/prepaid/balance/{meterId}": "No body — check prepaid balance",
+
+  "_enum_values": {
+    "role": ["ROLE_ADMIN", "ROLE_OPERATOR", "ROLE_FINANCE", "ROLE_CUSTOMER"],
+    "status": ["ACTIVE", "INACTIVE"],
+    "meterType": ["WATER", "ELECTRICITY"],
+    "tariffType": ["FLAT", "TIERED"],
+    "billStatus": ["PENDING", "APPROVED", "PAID", "OVERDUE"],
+    "paymentMethod": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "CARD"]
+  }
+}
