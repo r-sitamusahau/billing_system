@@ -114,7 +114,7 @@ Email subject: **Your Utility Billing System Account**
 
 ### Customer self-registration
 
-`POST /api/v1/auth/register` accepts **ROLE_CUSTOMER only**. The customer chooses their own password (not emailed). Staff roles must be created by an admin.
+`POST /api/v1/auth/register` is for **customer self-registration only** (always `ROLE_CUSTOMER`). Requires a unique **national ID** and **address**, plus password (not emailed). Staff roles must be created by an admin.
 
 ---
 

@@ -6,8 +6,8 @@ import com.utility.billing.dto.response.AuthResponse;
 import com.utility.billing.entity.User;
 import com.utility.billing.enums.Role;
 import com.utility.billing.enums.UserStatus;
-import com.utility.billing.exception.BusinessRuleViolationException;
 import com.utility.billing.exception.DuplicateResourceException;
+import com.utility.billing.repository.CustomerRepository;
 import com.utility.billing.repository.UserRepository;
 import com.utility.billing.security.JwtTokenProvider;
 import com.utility.billing.service.AuthService;
@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
+    private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
@@ -47,16 +48,20 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse register(RegisterRequest request) {
         log.info("Registering new user with email: {}", request.getEmail());
 
-        // Self-registration is for customers only; staff accounts are created by admin
-        if (request.getRole() != Role.ROLE_CUSTOMER) {
-            throw new BusinessRuleViolationException(
-                    "Self-registration is only allowed for customers. Staff accounts must be created by an administrator.");
-        }
-
-        // Check for duplicate email before creating account
+        // Check for duplicate email or national ID before creating account
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Email already registered: " + request.getEmail());
         }
+        if (customerRepository.existsByNationalId(request.getNationalId())) {
+            throw new DuplicateResourceException(
+                    "Customer with national ID already exists: " + request.getNationalId());
+        }
+        customerRepository.findByEmail(request.getEmail()).ifPresent(existing -> {
+            if (!existing.getNationalId().equals(request.getNationalId())) {
+                throw new DuplicateResourceException(
+                        "Email is already registered to a customer with a different national ID");
+            }
+        });
 
         User user = User.builder()
                 .id(idGenerator.nextUserId())
@@ -66,13 +71,14 @@ public class AuthServiceImpl implements AuthService {
                 .phoneNumber(request.getPhoneNumber())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .status(UserStatus.ACTIVE)
-                .role(request.getRole())
+                .role(Role.ROLE_CUSTOMER)
                 .build();
 
         user = userRepository.save(user);
 
-        // Auto-link customer profile for ROLE_CUSTOMER (enables bills + notifications)
-        customerProfileLinker.linkCustomerProfileIfNeeded(user);
+        // Auto-create customer profile with real national ID (enables bills + notifications)
+        customerProfileLinker.linkCustomerProfileIfNeeded(
+                user, request.getNationalId(), request.getAddress());
 
         // Send welcome email to newly registered customer
         emailService.sendWelcomeEmail(user.getEmail(), user.getFullName());

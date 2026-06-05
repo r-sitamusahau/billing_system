@@ -28,7 +28,7 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(
             summary = "[PUBLIC] Register customer account",
-            description = "**Who can perform:** Anyone (no login)\n\nSelf-registration for CUSTOMER only. Sends **welcome email**. Returns JWT."
+            description = "**Who can perform:** Anyone (no login)\n\nSelf-registration for CUSTOMER only. Requires **nationalId** (unique) and **address**. Sends **welcome email**. Returns JWT."
     )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "User registered"),

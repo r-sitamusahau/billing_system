@@ -61,16 +61,24 @@ Test-Case "T1" "Unauthenticated request blocked (401)" {
 }
 
 Test-Case "T1" "Weak password rejected on register" {
-    $body = @{ fullName="Test User"; email="weakpass@test.com"; countryCode="+250"; phoneNumber="788999001"; password="weak"; role="ROLE_CUSTOMER" }
+    $body = @{ fullName="Test User"; email="weakpass@test.com"; countryCode="+250"; phoneNumber="788999001"; nationalId="1199887766554401"; address="Kigali, Rwanda"; password="weak" }
     $blocked = Api-ExpectFail POST "/auth/register" @{} $body 400
     @{ pass=$blocked; detail="password validation" }
 }
 
-Test-Case "T1" "Customer self-register" {
+Test-Case "T1" "Customer self-register with national ID" {
     $email = "exam.test.$([DateTime]::Now.Ticks)@test.com"
-    $r = Api POST "/auth/register" @{} @{ fullName="Exam Tester"; email=$email; countryCode="+250"; phoneNumber="788999002"; password="SecurePass@123"; role="ROLE_CUSTOMER" }
+    $nationalId = "11998877$(([DateTime]::Now.Ticks % 100000000).ToString('D8'))"
+    $r = Api POST "/auth/register" @{} @{ fullName="Exam Tester"; email=$email; countryCode="+250"; phoneNumber="788999002"; nationalId=$nationalId; address="Kigali, Rwanda"; password="SecurePass@123" }
     $script:regEmail = $email
-    @{ pass=($r.data.role -eq "ROLE_CUSTOMER"); detail="registered $email" }
+    $script:regNationalId = $nationalId
+    @{ pass=($r.data.role -eq "ROLE_CUSTOMER"); detail="registered $email nid=$nationalId" }
+}
+
+Test-Case "T2" "Duplicate national ID rejected on register" {
+    $email = "dup.nid.$([DateTime]::Now.Ticks)@test.com"
+    $blocked = Api-ExpectFail POST "/auth/register" @{} @{ fullName="Dup NID"; email=$email; countryCode="+250"; phoneNumber="788999003"; nationalId=$script:regNationalId; address="Kigali"; password="SecurePass@123" } 409
+    @{ pass=$blocked; detail="nationalId=$($script:regNationalId)" }
 }
 
 Test-Case "T1" "User has countryCode + phoneNumber" {
@@ -163,13 +171,21 @@ Test-Case "T4" "List seeded tariffs (flat)" {
 Test-Case "T4" "Tariff versioning on update" {
     $t = Api GET "/tariffs/000" $admin.headers
     $oldVer = $t.data.version
-    $r = Api PUT "/tariffs/000" $admin.headers @{ name=$t.data.name; meterType=$t.data.meterType; tariffType=$t.data.tariffType; unitPrice=360; fixedCharge=$t.data.fixedCharge; vatPercentage=$t.data.vatPercentage; latePenaltyPercentage=$t.data.latePenaltyPercentage; effectiveFrom="2027-01-01" }
+    $r = Api PUT "/tariffs/000" $admin.headers @{
+        name=$t.data.name; meterType=$t.data.meterType; tariffType=$t.data.tariffType; unitPrice=360
+        fixedCharge=$t.data.fixedCharge; vatPercentage=$t.data.vatPercentage
+        latePenaltyPercentage=$t.data.latePenaltyPercentage; effectiveFrom="2028-06-01"; isActive=$true
+    }
     @{ pass=($r.data.version -gt $oldVer); detail="v$oldVer -> v$($r.data.version)" }
 }
 
 Test-Case "T4" "Past effectiveFrom on update rejected" {
     $t = Api GET "/tariffs/000" $admin.headers
-    $body = @{ name=$t.data.name; meterType=$t.data.meterType; tariffType=$t.data.tariffType; unitPrice=350; fixedCharge=$t.data.fixedCharge; vatPercentage=$t.data.vatPercentage; latePenaltyPercentage=$t.data.latePenaltyPercentage; effectiveFrom="2020-01-01" }
+    $body = @{
+        name=$t.data.name; meterType=$t.data.meterType; tariffType=$t.data.tariffType; unitPrice=350
+        fixedCharge=$t.data.fixedCharge; vatPercentage=$t.data.vatPercentage
+        latePenaltyPercentage=$t.data.latePenaltyPercentage; effectiveFrom="2020-01-01"; isActive=$true
+    }
     $blocked = Api-ExpectFail PUT "/tariffs/000" $admin.headers $body @(400, 422)
     @{ pass=$blocked; detail="future-only tariff rule" }
 }
@@ -234,11 +250,11 @@ Test-Case "T6" "Full payment SP inserts PAYMENT_RECEIVED notification" {
 }
 
 Test-Case "T6" "Notification unread count + mark read" {
-    $claire = Login "claire@fake.wasac" "Customer@123"
-    $unread = Api GET "/notifications/unread-count" $bob.headers
-    $list = Api GET "/notifications" $bob.headers
+    $claireN = Login "claire@fake.wasac" "Customer@123"
+    $unread = Api GET "/notifications/unread-count" $claireN.headers
+    $list = Api GET "/notifications" $claireN.headers
     $unreadN = $list.data.content | Where-Object { -not $_.isRead } | Select-Object -First 1
-    if ($unreadN) { Api PATCH "/notifications/$($unreadN.id)/read" $bob.headers }
+    if ($unreadN) { Api PATCH "/notifications/$($unreadN.id)/read" $claireN.headers }
     @{ pass=($unread.data.unreadCount -ge 0); detail="unread=$($unread.data.unreadCount)" }
 }
 
@@ -250,7 +266,7 @@ Test-Case "PREPAID" "Top-up prepaid meter" {
 
 Test-Case "PREPAID" "Check prepaid balance" {
     $r = Api GET "/prepaid/balance/$($script:examPrepaidMeterId)" $finance.headers
-    @{ pass=($r.data.balance -ge 0); detail="balance=$($r.data.balance)" }
+    @{ pass=($r.data.prepaidBalance -ge 0); detail="balance=$($r.data.prepaidBalance)" }
 }
 
 # ── CUSTOMER scoped access ──

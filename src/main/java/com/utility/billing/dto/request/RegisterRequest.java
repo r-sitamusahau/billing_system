@@ -1,10 +1,8 @@
 package com.utility.billing.dto.request;
 
-import com.utility.billing.enums.Role;
 import com.utility.billing.util.ValidationConstants;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -30,10 +28,15 @@ public class RegisterRequest {
     @Pattern(regexp = ValidationConstants.PHONE_PATTERN, message = ValidationConstants.PHONE_MESSAGE)
     private String phoneNumber;
 
+    @NotBlank(message = "National ID must not be blank")
+    @Size(max = 50, message = "National ID must not exceed 50 characters")
+    private String nationalId;
+
+    @NotBlank(message = "Address must not be blank")
+    @Size(max = 500, message = "Address must not exceed 500 characters")
+    private String address;
+
     @NotBlank(message = "Password must not be blank")
     @Pattern(regexp = ValidationConstants.PASSWORD_PATTERN, message = ValidationConstants.PASSWORD_MESSAGE)
     private String password;
-
-    @NotNull(message = "Role must not be null")
-    private Role role;
 }

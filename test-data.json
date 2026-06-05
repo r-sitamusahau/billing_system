@@ -31,8 +31,9 @@
     "email": "jean.uwimana@example.com",
     "countryCode": "+250",
     "phoneNumber": "788123456",
-    "password": "SecurePass@123",
-    "role": "ROLE_CUSTOMER"
+    "nationalId": "1199887766554433",
+    "address": "KG 15 Ave, Kigali, Rwanda",
+    "password": "SecurePass@123"
   },
 
   "POST /api/v1/auth/login (admin)": {
